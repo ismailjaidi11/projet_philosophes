@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Dîner des philosophes</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    table { border-collapse: collapse; }
+    td, th { border: 1px solid #ccc; padding: 8px 16px; }
+    .HUNGRY { background: #ffe08a; }
+    .EATING { background: #9be39b; }
+    .DONE   { background: #cfe2ff; }
+  </style>
+</head>
+<body>
+  <h1>Dîner des philosophes</h1>
+  <table>
+    <thead><tr><th>Philosophe</th><th>État</th></tr></thead>
+    <tbody id="state"></tbody>
+  </table>
+
+  <script>
+    const label = { HUNGRY: "A faim", EATING: "Mange", DONE: "Pense" };
+    async function refresh() {
+      const res = await fetch("/state");
+      const state = await res.json();
+      document.getElementById("state").innerHTML = Object.entries(state)
+        .map(([id, type]) => `<tr><td>P${id}</td><td class="${type}">${label[type]}</td></tr>`)
+        .join("");
+    }
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
