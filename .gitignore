@@ -1,5 +1,22 @@
-target/
-.idea/
-.vscode/
+
 *.iml
 .DS_Store
+
+# Maven
+target/
+
+# IntelliJ
+.idea/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# VS Code
+.vscode/
+
+# Windows
+Thumbs.db
+Desktop.ini
+*:Zone.Identifier*
