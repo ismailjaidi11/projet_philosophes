@@ -1,8 +1,8 @@
 package com.example.supervisor_service;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 // Partie 2 : jeu de tests qui montre les failles de la version naïve
 class NaiveForkServiceTest {
@@ -47,5 +47,5 @@ class NaiveForkServiceTest {
         assertTrue(result[1]);   // les deux ont la fourchette 0 !
     }
 
-    // Faille 3 (non testée) : le superviseur ne vérifie pas qui libère une fourchette.
+
 }
