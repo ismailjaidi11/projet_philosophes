@@ -1,0 +1,82 @@
+# Lancement :
+#   Partie 1        : docker compose --profile part1 up --build
+#   Parties 2/3     : MODE=locked docker compose --profile part2 up --build   (MODE = naive | both | locked)
+# Arrêt             : docker compose --profile part1 --profile part2 down
+
+x-eureka-env: &eureka-env
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+
+x-philosopher: &philosopher
+  restart: on-failure
+  environment:
+    <<: *eureka-env
+
+x-supervised: &supervised
+  <<: *philosopher
+  build: { context: ., args: { MODULE: philosopher-supervised-service } }
+  depends_on: [eureka-server, monitor-service, supervisor-service]
+  profiles: ["part2"]
+
+services:
+  eureka-server:
+    build: { context: ., args: { MODULE: eureka-server } }
+    ports: ["8761:8761"]
+
+  monitor-service:
+    build: { context: ., args: { MODULE: monitor-service } }
+    ports: ["8090:8090"]
+    depends_on: [eureka-server]
+    restart: on-failure
+    environment: *eureka-env
+
+  # ---------- Partie 1 ----------
+  philosopher-1:
+    <<: *philosopher
+    build: { context: ., args: { MODULE: philosopher-service } }
+    depends_on: [eureka-server, monitor-service]
+    profiles: ["part1"]
+    environment:
+      <<: *eureka-env
+      PHILOSOPHER_ID: "1"
+  philosopher-2:
+    <<: *philosopher
+    build: { context: ., args: { MODULE: philosopher-service } }
+    depends_on: [eureka-server, monitor-service]
+    profiles: ["part1"]
+    environment:
+      <<: *eureka-env
+      PHILOSOPHER_ID: "2"
+  philosopher-3:
+    <<: *philosopher
+    build: { context: ., args: { MODULE: philosopher-service } }
+    depends_on: [eureka-server, monitor-service]
+    profiles: ["part1"]
+    environment:
+      <<: *eureka-env
+      PHILOSOPHER_ID: "3"
+
+  # ---------- Parties 2, 3.1, 3.2 ----------
+  supervisor-service:
+    build: { context: ., args: { MODULE: supervisor-service } }
+    ports: ["8091:8091"]
+    depends_on: [eureka-server]
+    restart: on-failure
+    profiles: ["part2"]
+    environment: *eureka-env
+
+  philosopher-sup-0:
+    <<: *supervised
+    environment: { <<: *eureka-env, PHILOSOPHER_ID: "0", PHILOSOPHER_MODE: "${MODE:-locked}" }
+  philosopher-sup-1:
+    <<: *supervised
+    environment: { <<: *eureka-env, PHILOSOPHER_ID: "1", PHILOSOPHER_MODE: "${MODE:-locked}" }
+  philosopher-sup-2:
+    <<: *supervised
+    environment: { <<: *eureka-env, PHILOSOPHER_ID: "2", PHILOSOPHER_MODE: "${MODE:-locked}" }
+  philosopher-sup-3:
+    <<: *supervised
+    environment: { <<: *eureka-env, PHILOSOPHER_ID: "3", PHILOSOPHER_MODE: "${MODE:-locked}" }
+  philosopher-sup-4:
+    <<: *supervised
+    environment: { <<: *eureka-env, PHILOSOPHER_ID: "4", PHILOSOPHER_MODE: "${MODE:-locked}" }
