@@ -106,68 +106,33 @@ Résultat : une fourchette n'est jamais attribuée à deux philosophes simultan�
 
 ## 4. Prérequis
 
-- **Java 21**
-- Maven n'est pas nécessaire : chaque module contient son *Maven Wrapper* (`mvnw` / `mvnw.cmd`).
-- Les ports 8761, 8090, 8091, 8081 et 8100 doivent être libres.
+- **Docker** et **Docker Compose** (`docker compose version`). Java et Maven ne sont pas nécessaires pour lancer le projet.
+- Les ports 8761, 8090 et 8091 doivent être libres.
+- Java 21 n'est utile que pour lancer les tests (section 6).
 
 ## 5. Lancer le projet
 
-Chaque service se lance dans **son propre terminal**, depuis la racine du projet. Sous Windows, remplacer `./mvnw` par `mvnw.cmd`.
+Toutes les commandes se lancent depuis la racine du projet (là où se trouve `docker-compose.yml`). Un seul terminal suffit. Le premier lancement compile les modules et prend quelques minutes.
 
-> **Ordre de démarrage :** toujours lancer `eureka-server` en premier, puis `monitor-service`, puis le reste. Attendre quelques secondes l'enregistrement des services dans Eureka (<http://localhost:8761>).
+Tableau de bord : <http://localhost:8090> · Eureka : <http://localhost:8761>
 
-### 5.1 Services communs
-
-```bash
-# Terminal 1 – annuaire
-cd eureka-server && ./mvnw spring-boot:run
-
-# Terminal 2 – moniteur
-cd monitor-service && ./mvnw spring-boot:run
-```
-
-Tableau de bord : <http://localhost:8090>
-
-### 5.2 Partie 1 – Philosophes gâtés
-
-Lancer plusieurs instances, chacune avec un `id` et un port différents :
+### 5.1 Partie 1 – Philosophes gâtés
 
 ```bash
-cd philosopher-service
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=1 --server.port=8081"
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=2 --server.port=8082"
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=3 --server.port=8083"
+docker compose --profile part1 up --build
 ```
 
-(une commande par terminal). Sur le tableau de bord, plusieurs philosophes peuvent être « Mange » en même temps.
+Cette commande démarre Eureka, le moniteur et 3 philosophes. Sur le tableau de bord, plusieurs philosophes peuvent être « Mange » en même temps.
 
-### 5.3 Parties 2, 3.1 et 3.2 – Philosophes supervisés
+### 5.2 Parties 2, 3.1 et 3.2 – Philosophes supervisés
 
-Lancer le superviseur (5 fourchettes par défaut) :
+Une seule commande démarre Eureka, le moniteur, le superviseur et les **5 philosophes** (ids 0 à 4). Le mode se choisit avec la variable `MODE` :
 
-```bash
-# Terminal 3
-cd supervisor-service && ./mvnw spring-boot:run
-```
-
-Puis lancer **5 philosophes** (ids 0 à 4, ports distincts). Le mode se choisit avec `philosopher.mode` :
-
-| Mode | Partie | Comportement |
-|------|--------|--------------|
-| `naive` (défaut) | 2 | Une fourchette à la fois, sans contrôle |
-| `both` | 3.1 | Deux fourchettes en une requête, **sans verrou** |
-| `locked` | 3.2 | Deux fourchettes en une requête, **avec verrou** |
-
-Exemple en mode `locked` (une commande par terminal, en changeant `id` et `port` ; `philosopher.count` doit rester égal à 5) :
-
-```bash
-cd philosopher-supervised-service
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=0 --server.port=8100 --philosopher.mode=locked"
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=1 --server.port=8101 --philosopher.mode=locked"
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=2 --server.port=8102 --philosopher.mode=locked"
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=3 --server.port=8103 --philosopher.mode=locked"
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--philosopher.id=4 --server.port=8104 --philosopher.mode=locked"
-```
+| Mode | Partie | Comportement | Commande |
+|------|--------|--------------|----------|
+| `naive` | 2 | Une fourchette à la fois, sans contrôle | `MODE=naive docker compose --profile part2 up --build` |
+| `both` | 3.1 | Deux fourchettes en une requête, **sans verrou** | `MODE=both docker compose --profile part2 up --build` |
+| `locked` (défaut) | 3.2 | Deux fourchettes en une requête, **avec verrou** | `MODE=locked docker compose --profile part2 up --build` |
 
 Le philosophe `i` utilise les fourchettes `i` (gauche) et `(i+1) mod 5` (droite).
 
@@ -177,9 +142,15 @@ Le philosophe `i` utilise les fourchettes `i` (gauche) et `(i+1) mod 5` (droite)
 - **`both`** : deux philosophes voisins peuvent apparaître « Mange » en même temps avec la même fourchette (violation de l'exclusion mutuelle).
 - **`locked`** : deux voisins ne mangent jamais simultanément et le système ne se bloque pas.
 
-Les traces sont visibles dans la console de chaque philosophe et via `GET http://localhost:8090/events`.
+Les traces sont visibles avec `docker compose logs -f` et via `GET http://localhost:8090/events`.
 
-> Pour changer de mode, arrêter tous les philosophes supervisés et le superviseur (l'état des fourchettes est en mémoire), puis relancer.
+### 5.3 Arrêt
+
+```bash
+docker compose --profile part1 --profile part2 down
+```
+
+> Pour changer de mode ou de partie, toujours faire un `down` avant de relancer (l'état des fourchettes est en mémoire).
 
 ## 6. Tests
 
@@ -210,4 +181,4 @@ Les tests qui démontrent une faille (`faille_*` et `sansVerrou_*`) **passent qu
 
 ## 8. Technologies
 
-Java 21 · Spring Boot · Spring Cloud Netflix Eureka · Spring `RestClient` · JUnit 5 · Maven
+Java 21 · Spring Boot · Spring Cloud Netflix Eureka · Spring `RestClient` · JUnit 5 · Docker · Maven
